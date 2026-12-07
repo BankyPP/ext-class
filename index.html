@@ -206,7 +206,7 @@ window.FIREBASE_CONFIG = {
    หน้าแรก = กล่องโปรเจกต์ (ตอนนี้มี TUtoday อย่างเดียว) · หน้าห้องเรียนเดิมลบแล้ว (ย้อนได้ด้วย //undo project tu = git tag pre-project-tu)
    นักเรียนเข้าด้วยลิงก์ส่วนตัว ?s=KEY (รหัส 16 ตัว) เห็นแค่ของตัวเอง · โหมดพี่ = Google login ที่อยู่ใน cls_meta/admins (หรือพี่ของ Baan Suay)
    คำตอบ TUtoday: cls_s_KEY/tu_<วันที่>_<ช่อง>_<qid> (สร้างครั้งเดียว แก้ไม่ได้) · โจทย์ที่พี่ใส่เอง: cls_lessons/tu_<วันที่> {slots:{ช่อง:โจทย์}} */
-const SITE_UPDATED='2026-11-28T20:05:00+07:00';
+const SITE_UPDATED='2026-12-07T17:22:00+07:00';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('cls6.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cls6.'+k,JSON.stringify(v))}catch(e){}}};
@@ -237,7 +237,11 @@ const fmtTime=iso=>{const d=new Date(iso);if(isNaN(d))return iso;try{return d.to
 const SUBJ={phys:{n:'ฟิสิกส์',c:'#2563EB'},chem:{n:'เคมี',c:'#7C3AED'},bio:{n:'ชีววิทยา',c:'#15803D'},math:{n:'คณิตศาสตร์',c:'#C2410C'},eng:{n:'ภาษาอังกฤษ',c:'#0F766E'},thai:{n:'ภาษาไทย',c:'#BE185D'},soc:{n:'สังคมศึกษา',c:'#A16207'}};
 const SUBJ_ORDER=['phys','chem','bio','math','eng','thai','soc'];
 /* ตั้งแต่ 29 พ.ย. 2026 วันละ 12 ข้อ: เคมี ชีวะ ไทย เพิ่มเป็นวิชาละ 2 (ช่องเดิม chem/bio/thai = ข้อ 1 ยังใช้ key เดิม คำตอบของวันก่อน ๆ จึงไม่หาย) · วันที่ 26–28 พ.ย. มี 9 ข้อเหมือนเดิม */
-const SLOTS=[['phys','phys',0],['chem','chem',1],['chem2','chem',2],['bio','bio',1],['bio2','bio',2],['math1','math',1],['math2','math',2],['eng1','eng',1],['eng2','eng',2],['thai','thai',1],['thai2','thai',2],['soc','soc',0]].map(([k,s,i])=>({k,s,i}));
+/* 7 ธ.ค. 2026: ตั้งแต่ 8 ธ.ค. คณิต อังกฤษ 2 ข้อเสมอ · อีก 5 วิชาสุ่มวันละ 3 วิชาให้มี 2 ข้อ ตามแผนใน tu/plan.js (TU_PLAN) → เพิ่มช่อง phys2 soc2 · วันละ 12 ข้อเท่าเดิม */
+const SLOTS=[['phys','phys',1],['phys2','phys',2],['chem','chem',1],['chem2','chem',2],['bio','bio',1],['bio2','bio',2],['math1','math',1],['math2','math',2],['eng1','eng',1],['eng2','eng',2],['thai','thai',1],['thai2','thai',2],['soc','soc',1],['soc2','soc',2]].map(([k,s,i])=>({k,s,i}));
+/* ช่องของวันตามแผน (+ ช่องที่มีโจทย์อยู่แล้ว) · วันที่ไม่มีแผนและไม่มีโจทย์ = ทุกช่อง */
+function daySlots(d,qs){const p=(window.TU_PLAN||{})[d],has=new Set((qs||[]).map(q=>q.slot));
+  if(!p&&!has.size)return SLOTS;return SLOTS.filter(sl=>has.has(sl.k)||(p&&(sl.s==='math'||sl.s==='eng'||sl.i===1||p.includes(sl.s))))}
 const slotSubj=k=>(SLOTS.find(x=>x.k===k)||{}).s;
 const slotNo=k=>(SLOTS.find(x=>x.k===k)||{}).i||0;
 const PER_DAY=12;
@@ -583,9 +587,9 @@ function editForm(d,k){const sub=slotSubj(k),cur=dayQs(d).find(q=>q.slot===k)||{
       if(chOfDay(d,s,val('eSlot')).includes(ch))w.push('อีกข้อของวิชานี้ในวันเดียวกันใช้บทนี้แล้ว')}
     $('#eWarn').innerHTML=w.length?`<div class="warn">⚠ ผิดกฎสุ่มหัวข้อ: ${w.join(' · ')}</div>`:''};
   $('#eCh').onchange=chk;$('#eSlot').onchange=()=>{const k2=val('eSlot');closeSheet();editForm(d,k2)};chk()}
-function dayEditList(d){const qs=dayQs(d);
-  openSheet(`<h3>โจทย์ทั้งวัน · ${thDate(d,true)}</h3><div class="card">${SLOTS.map(sl=>{const q=qs.find(x=>x.slot===sl.k);
-    return `<div class="krow"><span class="dot" style="--c:${SUBJ[sl.s].c}"></span><span class="nm"><b>${SUBJ[sl.s].n}${sl.i?' '+sl.i:''}</b> <span class="muted">${q?esc(chName(sl.s,q.ch)||'ไม่ระบุบท')+(q.own?' · พี่ใส่เอง':''):'ยังไม่มีโจทย์'}</span></span><button class="btn sm" data-a="edit" data-d="${d}" data-k="${sl.k}">${q?'แก้':'ใส่'}</button></div>`}).join('')}</div>
+function dayEditList(d){const qs=dayQs(d),ds=daySlots(d,qs),two=s=>ds.filter(x=>x.s===s).length>1;
+  openSheet(`<h3>โจทย์ทั้งวัน · ${thDate(d,true)}</h3><div class="card">${ds.map(sl=>{const q=qs.find(x=>x.slot===sl.k);
+    return `<div class="krow"><span class="dot" style="--c:${SUBJ[sl.s].c}"></span><span class="nm"><b>${SUBJ[sl.s].n}${two(sl.s)?' '+sl.i:''}</b> <span class="muted">${q?esc(chName(sl.s,q.ch)||'ไม่ระบุบท')+(q.own?' · พี่ใส่เอง':''):'ยังไม่มีโจทย์'}</span></span><button class="btn sm" data-a="edit" data-d="${d}" data-k="${sl.k}">${q?'แก้':'ใส่'}</button></div>`}).join('')}</div>
    <div style="margin-top:12px"><button class="btn" data-a="close">ปิด</button></div>`)}
 
 /* ---------- actions ---------- */
@@ -662,7 +666,7 @@ setTimeout(()=>{if(DB.mode!=='loading')return;let n=0;try{n=+sessionStorage.getI
   if(n<1){try{sessionStorage.setItem('tuBoot','1')}catch(e){}location.reload();return}
   DB.slow=true;render()},9000);
 addEventListener('online',()=>DB.flush());setInterval(()=>DB.flush(),30000);
-(async()=>{await Promise.all([loadJs('tu/syllabus.js'),loadJs('tu/days.js')]);window.TU_DAYS=window.TU_DAYS||{};footInit();
+(async()=>{await Promise.all([loadJs('tu/syllabus.js'),loadJs('tu/days.js'),loadJs('tu/plan.js')]);window.TU_DAYS=window.TU_DAYS||{};footInit();
   if(S.view==='day'&&!S.day)S.view='cal';await DB.init();render();
   window.addEventListener('load',()=>setTimeout(typeset,50))})();
 </script>
