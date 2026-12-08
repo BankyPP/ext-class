@@ -206,7 +206,7 @@ window.FIREBASE_CONFIG = {
    หน้าแรก = กล่องโปรเจกต์ (ตอนนี้มี TUtoday อย่างเดียว) · หน้าห้องเรียนเดิมลบแล้ว (ย้อนได้ด้วย //undo project tu = git tag pre-project-tu)
    นักเรียนเข้าด้วยลิงก์ส่วนตัว ?s=KEY (รหัส 16 ตัว) เห็นแค่ของตัวเอง · โหมดพี่ = Google login ที่อยู่ใน cls_meta/admins (หรือพี่ของ Baan Suay)
    คำตอบ TUtoday: cls_s_KEY/tu_<วันที่>_<ช่อง>_<qid> (สร้างครั้งเดียว แก้ไม่ได้) · โจทย์ที่พี่ใส่เอง: cls_lessons/tu_<วันที่> {slots:{ช่อง:โจทย์}} */
-const SITE_UPDATED='2026-12-07T17:22:00+07:00';
+const SITE_UPDATED='2026-12-08T08:15:00+07:00';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('cls6.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cls6.'+k,JSON.stringify(v))}catch(e){}}};
@@ -283,7 +283,10 @@ function game(key){const A=(key&&ANS[key])||{},days={};
   if(ks.length){let miss=0;for(let d=ks[0];d<td;d=addDay(d,1)){if(!has(d))continue;if(lit(d)){fire++;miss=0}else if(++miss>=2)fire=0;best=Math.max(best,fire);end[d]={f:fire,s:lit(d)?'on':fire>0?'frz':'out'}}
     risk=miss===1&&fire>0&&!lit(td);if(lit(td))fire++;best=Math.max(best,fire)}
   const medals=Object.keys(days).filter(d=>days[d].otr>=need(days[d].n,MED_K)).length;
-  return {fire,best,on:lit(td),risk,end,medals,days}}
+  /* 8 ธ.ค. 2026 พี่สั่ง: วันที่พี่ไม่ได้อัปโจทย์ ไม่ทำให้ไฟดับ (วันไม่มีโจทย์ข้ามไปเลยอยู่แล้ว) และให้ไฟค้างเป็นสีเหลืองธรรมดา ไม่จาง
+     ถ้าวันที่มีโจทย์ครั้งล่าสุดพลาด → ฟ้า (risk) ค้างไว้จนถึงวันที่มีโจทย์ครั้งหน้า */
+  const idle=!has(td)&&fire>0&&!risk;
+  return {fire,best,on:lit(td),idle,noq:!has(td),risk,end,medals,days}}
 const auraVars=(key,d)=>{const h=hrng((key||'')+'|aura|'+d)()%360;return {'--aura':`hsla(${h},90%,84%,.95)`,'--aura2':`hsla(${(h+30)%360},90%,87%,.7)`,'--aura3':`hsla(${(h+60)%360},90%,91%,.5)`}};
 
 /* ---------- state ---------- */
@@ -412,7 +415,7 @@ function viewHome(){const td=today(),key=VK(),qs=dayQs(td),G=game(key);
       <span class="ps">${qs.length?(key?`วันนี้ทำไป ${done}/${qs.length} · 🔥 ${G.fire} · 🏅 ${G.medals}`:'ชุดวันนี้พร้อมแล้ว'):'วันนี้ยังไม่มีโจทย์'}</span></button>
     ${S.bro?`<button class="proj tool" data-a="go" data-v="kids"><span class="pt">จัดการนักเรียน</span><span class="pd">เพิ่มนักเรียน คัดลอกลิงก์ส่วนตัว และสิทธิ์โหมดพี่</span><span class="ps">${Object.keys(KIDS).length} คน${Object.keys(REQ).length?` · คำขอสิทธิ์ ${Object.keys(REQ).length}`:''}</span></button>`:''}
   </div>`}
-function gameHTML(G){const tn=dayQs(today()).length||PER_DAY,lk=need(tn,LIT_K),mk=need(tn,MED_K);return `<span class="game"><span class="fire${G.on?' on':''}${G.risk?' frz':''}" title="${G.risk?'ไฟกำลังจะดับ: เมื่อวานไฟไม่ติด ถ้าวันนี้ไม่ทำ พรุ่งนี้ไฟเหลือ 0':G.on?'วันนี้ไฟติดแล้ว':'วันนี้ยังไม่ติดไฟ (ทำในเวลา ≥ ${lk} ข้อ)'}"><span class="ff">🔥</span><i>${G.fire}</i></span><span title="วันที่ได้เหรียญ: ถูก ≥ ${mk} จาก ${tn} ข้อในเวลา">🏅<i>${G.medals}</i></span></span>`}
+function gameHTML(G){const tn=dayQs(today()).length||PER_DAY,lk=need(tn,LIT_K),mk=need(tn,MED_K);return `<span class="game"><span class="fire${G.on||G.idle?' on':''}${G.risk?' frz':''}" title="${G.risk?(G.noq?'ไฟกำลังจะดับ: วันที่มีโจทย์ครั้งล่าสุดไฟไม่ติด ถ้าวันที่มีโจทย์ครั้งหน้าไม่ทำ ไฟดับ':'ไฟกำลังจะดับ: วันที่มีโจทย์ครั้งก่อนไฟไม่ติด ถ้าวันนี้ไม่ทำ ไฟดับ'):G.on?'วันนี้ไฟติดแล้ว':G.idle?'วันนี้ไม่มีโจทย์ ไฟค้างไว้เท่าเดิม':'วันนี้ยังไม่ติดไฟ (ทำในเวลา ≥ ${lk} ข้อ)'}"><span class="ff">🔥</span><i>${G.fire}</i></span><span title="วันที่ได้เหรียญ: ถูก ≥ ${mk} จาก ${tn} ข้อในเวลา">🏅<i>${G.medals}</i></span></span>`}
 function kidPicker(cur,act,allLabel){const ks=Object.values(KIDS).sort((a,b)=>(a.order||0)-(b.order||0)||String(a.nick||a.code).localeCompare(String(b.nick||b.code)));
   return `<div class="kidchips"><span class="chip ${!cur?'on':''}" data-a="${act}" data-id="">${allLabel}</span>${ks.map(k=>`<span class="chip ${cur===k.id?'on':''}" data-a="${act}" data-id="${esc(k.id)}"><span class="dot" style="--c:${esc(k.color||SWATCHES[0])}"></span>${esc(k.nick||k.code)}</span>`).join('')}</div>`}
 function viewCal(){const key=VK(),td=today(),G=game(key),[Y,Mo]=S.m.split('-').map(Number);
