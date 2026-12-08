@@ -60,7 +60,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .game i{font-style:normal;font-weight:700}
 .game .fire:not(.on){filter:grayscale(.65) opacity(.45)}
 .game .fire:not(.on) i{color:var(--wrong)}
-.game .fire.frz{filter:opacity(.55)}.game .fire.frz .ff{filter:hue-rotate(185deg) saturate(1.3)}.game .fire.frz i{color:#1E6FD9}
+.game .fire.frz{filter:none}/* 8 ธ.ค. พี่สั่ง: ไฟฟ้าไม่จาง (ทั้งวันที่มีและไม่มีโจทย์) */.game .fire.frz .ff{filter:hue-rotate(185deg) saturate(1.3)}.game .fire.frz i{color:#1E6FD9}
 .mnav{display:flex;align-items:center;gap:8px;margin:0 0 8px}
 .mnav b{font-family:var(--h);font-size:17px;flex:1;text-align:center}
 .cal{border:1.5px solid var(--rule);background:var(--sheet);border-radius:14px;padding:10px 8px 12px;transition:background-color .3s}
@@ -206,7 +206,7 @@ window.FIREBASE_CONFIG = {
    หน้าแรก = กล่องโปรเจกต์ (ตอนนี้มี TUtoday อย่างเดียว) · หน้าห้องเรียนเดิมลบแล้ว (ย้อนได้ด้วย //undo project tu = git tag pre-project-tu)
    นักเรียนเข้าด้วยลิงก์ส่วนตัว ?s=KEY (รหัส 16 ตัว) เห็นแค่ของตัวเอง · โหมดพี่ = Google login ที่อยู่ใน cls_meta/admins (หรือพี่ของ Baan Suay)
    คำตอบ TUtoday: cls_s_KEY/tu_<วันที่>_<ช่อง>_<qid> (สร้างครั้งเดียว แก้ไม่ได้) · โจทย์ที่พี่ใส่เอง: cls_lessons/tu_<วันที่> {slots:{ช่อง:โจทย์}} */
-const SITE_UPDATED='2026-12-08T08:15:00+07:00';
+const SITE_UPDATED='2026-12-08T08:25:00+07:00';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('cls6.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cls6.'+k,JSON.stringify(v))}catch(e){}}};
