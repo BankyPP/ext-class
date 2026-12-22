@@ -174,6 +174,16 @@ details.tg summary{font-family:var(--h);font-weight:500;cursor:pointer}
 .sw{display:flex;gap:6px;flex-wrap:wrap}.sw label{display:inline-flex}.sw input{display:none}.sw span{width:26px;height:26px;border-radius:50%;background:var(--c);border:3px solid transparent}.sw input:checked+span{border-color:var(--ink)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:10px;font-size:14.5px;z-index:90;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
+/* notice (//popup, //alert) */
+#notice{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:18px}
+#notice[hidden]{display:none}
+#notice .nbox{background:var(--sheet);width:100%;max-width:420px;max-height:86vh;overflow:auto;border-radius:16px;padding:24px 20px 18px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35);outline:none}
+#notice .nmsg{font-size:19px;line-height:1.75;text-wrap:balance}
+#notice .nmsg p{margin:0}
+#notice .nmsg u{text-underline-offset:4px;text-decoration-thickness:1.5px}
+#notice .ntick{display:flex;align-items:center;justify-content:center;gap:9px;margin:16px 0 0;min-height:44px;font-size:16px;cursor:pointer}
+#notice .ntick input{width:20px;height:20px;margin:0;flex:0 0 auto;accent-color:var(--acc)}
+#notice .btn{width:100%;min-height:44px;margin-top:8px;font-size:16px}
 #siteFoot{text-align:center;font-size:13px;color:var(--muted);padding:6px 0 26px}
 .ld{padding:60px 0;text-align:center;color:var(--muted)}
 .katex{font-size:1.04em}
@@ -183,6 +193,7 @@ details.tg summary{font-family:var(--h);font-weight:500;cursor:pointer}
 <div id="app"><div class="ld">กำลังโหลด…</div></div>
 <div id="fx"></div>
 <div id="sheet" hidden></div>
+<div id="notice" hidden></div>
 <div id="toast"></div>
 <footer id="siteFoot"></footer>
 <!-- Firebase โปรเจกต์เดียวกับ Baan Suay · ข้อมูลเว็บนี้ขึ้นต้นด้วย cls_ ทั้งหมด (Rules อยู่ใน firestore-rules.txt) -->
@@ -206,7 +217,7 @@ window.FIREBASE_CONFIG = {
    หน้าแรก = กล่องโปรเจกต์ (ตอนนี้มี TUtoday อย่างเดียว) · หน้าห้องเรียนเดิมลบแล้ว (ย้อนได้ด้วย //undo project tu = git tag pre-project-tu)
    นักเรียนเข้าด้วยลิงก์ส่วนตัว ?s=KEY (รหัส 16 ตัว) เห็นแค่ของตัวเอง · โหมดพี่ = Google login ที่อยู่ใน cls_meta/admins (หรือพี่ของ Baan Suay)
    คำตอบ TUtoday: cls_s_KEY/tu_<วันที่>_<ช่อง>_<qid> (สร้างครั้งเดียว แก้ไม่ได้) · โจทย์ที่พี่ใส่เอง: cls_lessons/tu_<วันที่> {slots:{ช่อง:โจทย์}} */
-const SITE_UPDATED='2026-12-10T00:33:00+07:00';
+const SITE_UPDATED='2026-12-22T10:46:00+07:00';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('cls6.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cls6.'+k,JSON.stringify(v))}catch(e){}}};
@@ -532,8 +543,30 @@ function render(){tAcc();
   else if(S.view==='kids')body=viewKids();
   else body=viewHome();
   app.innerHTML=`<div class="wrap">${header()}${body}</div>`;
-  fxApply();typeset();tStart();persist();
+  fxApply();typeset();ntRender();tStart();persist();
 }
+
+/* ---------- ประกาศบนเว็บ: //popup และ //alert (พี่สั่ง 22 ธ.ค. 2026 · กติกาใน kit/คำสั่ง-slash.md) ----------
+   type 'popup' = มีช่องติ้ก (tick) · ขึ้นทุกครั้งที่เข้าหน้านั้นใหม่ จนกว่าเครื่องนั้นจะติ้ก
+   type 'alert' = ไม่มีช่องติ้ก · ขึ้นครั้งเดียวต่อเครื่อง
+   on = หน้าที่ให้ขึ้น: home cal day(หน้าทำข้อสอบที่มีโจทย์) stats kids any · from/to = เวลา ISO +07:00 ('' = ไม่จำกัด)
+   id ห้ามซ้ำของเก่า (เครื่องจำตาม id ใน localStorage cls6.nt) · ปิดประกาศ = ลบออกจากรายการนี้ */
+const NOTICES=[
+  {id:'popup-20261222-read',type:'popup',on:['day'],from:'',to:'',
+   html:'<p>ทำข้อสอบนี้แล้ว <b>อย่าลืม…</b></p><p><u>อ่านหนังสือเพิ่ม</u> + <u>ทำโจทย์จริง</u>จากที่เรียนพิเศษด้วยนะ🙂‍↕️</p>',
+   tick:'เข้าใจแล้ววว ไม่ต้องโชว์อีก'}
+];
+let ntPrev='',ntQ=[],ntCur=null;
+const ntDone=(id,v)=>{const m=LS.get('nt',{});if(v===undefined)return !!m[id];if(v)m[id]=Date.now();else delete m[id];LS.set('nt',m)};
+const ntLive=n=>{const t=Date.now();return !(n.from&&t<Date.parse(n.from))&&!(n.to&&t>=Date.parse(n.to))};
+const ntPage=()=>DB.mode==='err'?'':S.view!=='day'?S.view:(S.day&&(S.day<=today()||S.bro)&&dayQs(S.day).length?'day':'');
+function ntRender(){const p=ntPage();if(p===ntPrev)return;ntPrev=p;
+  ntQ=p?NOTICES.filter(n=>(n.on.includes(p)||n.on.includes('any'))&&ntLive(n)&&!ntDone(n.id)):[];ntNext()}
+function ntNext(){const b=$('#notice'),n=ntCur=ntQ.shift()||null;$('#app').inert=!!n;b.hidden=!n;b.innerHTML='';if(!n)return;
+  b.innerHTML=`<div class="nbox" role="dialog" aria-modal="true" aria-label="ประกาศ" tabindex="-1"><div class="nmsg">${n.html}</div>${n.type==='popup'?`<label class="ntick"><input type="checkbox" id="ntTick"><span>${esc(n.tick)}</span></label>`:''}<button class="btn primary" data-a="ntClose">ปิด</button></div>`;
+  if(n.type==='alert')ntDone(n.id,true);
+  const c=$('#ntTick');if(c)c.addEventListener('change',()=>ntDone(n.id,c.checked));
+  b.firstElementChild.focus({preventScroll:true})}
 
 /* screen-edge effects for today (TUtoday pages only) */
 function fxApply(){const fx=$('#fx'),key=VK(),td=today(),qs=dayQs(td);fx.className='';
@@ -544,7 +577,7 @@ function fxApply(){const fx=$('#fx'),key=VK(),td=today(),qs=dayQs(td);fx.classNa
 
 /* time spent on an unanswered question (kept on this device until the answer is sent) */
 function tAcc(){if(!S.tq)return;const m=LS.get('ms',{});m[S.tq.id]=(m[S.tq.id]||0)+Math.min(30*60e3,Date.now()-S.tq.t0);LS.set('ms',m);S.tq=null}
-function tStart(){if(S.view!=='day'||!S.day||S.bro||!ME||document.hidden)return;const qs=orderOf(ME,S.day),q=qs[S.qi];if(!q||ansOf(ME,S.day,q))return;S.tq={id:aid(S.day,q),t0:Date.now()}}
+function tStart(){if(ntCur||S.view!=='day'||!S.day||S.bro||!ME||document.hidden)return;const qs=orderOf(ME,S.day),q=qs[S.qi];if(!q||ansOf(ME,S.day,q))return;S.tq={id:aid(S.day,q),t0:Date.now()}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)tAcc();else tStart()});
 
 /* ---------- sheets (forms) ---------- */
@@ -600,6 +633,7 @@ const ACT={
   home(){S.view='home';render();scrollTo(0,0)},
   go(t){S.view=t.dataset.v;S.err='';render();scrollTo(0,0)},
   close(){closeSheet()},
+  ntClose(){ntNext();tAcc();tStart()},
   bro(){if(DB.mode==='test'){if(!DB.admin){toast('ไม่มีสิทธิ์');return}S.bro=!S.bro;LS.set('bro',S.bro);render();return}
     if(!S.bro&&!DB.admin){authSheet();return}S.bro=!S.bro;LS.set('bro',S.bro);render();toast(S.bro?'เปิดโหมดพี่แล้ว':'ปิดโหมดพี่แล้ว')},
   mon(t){const [y,m]=S.m.split('-').map(Number);const d=new Date(Date.UTC(y,m-1+(+t.dataset.n),1));S.m=ymd(d).slice(0,7);render()},
@@ -643,7 +677,7 @@ const ACT={
   async reject(t){try{await DB.db.collection('cls_adminRequests').doc(t.dataset.id).delete()}catch(e){toast('ลบคำขอไม่สำเร็จ')}}
 };
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t||t.disabled)return;const f=ACT[t.dataset.a];if(f){e.preventDefault();f(t)}});
-document.addEventListener('keydown',e=>{if(S.view!=='day'||!$('#sheet').hidden)return;const tg=e.target;if(tg&&/INPUT|TEXTAREA|SELECT/.test(tg.tagName))return;
+document.addEventListener('keydown',e=>{if(ntCur||S.view!=='day'||!$('#sheet').hidden)return;const tg=e.target;if(tg&&/INPUT|TEXTAREA|SELECT/.test(tg.tagName))return;
   const n=orderOf(VK(),S.day).length;if(e.key==='ArrowRight'&&S.qi<n-1){S.qi++;S.err='';render()}else if(e.key==='ArrowLeft'&&S.qi>0){S.qi--;S.err='';render()}});
 /* clock + new round at 07:30 */
 let lastDay=today();setInterval(()=>{const c=document.getElementById('clk');if(c)c.textContent=hms(nextOpen()-Date.now());if(today()!==lastDay){lastDay=today();render()}},1000);
@@ -657,7 +691,7 @@ window.stExtraCheck=async()=>{if(!/github\.io$/.test(location.hostname))return f
     const m1=a.match(/const SITE_UPDATED='([^']+)'/),m2=b.match(/TU_DATA_VER\s*=\s*'([^']+)'/);
     return !!((m1&&m1[1]>SITE_UPDATED)||(m2&&m2[1]>(window.TU_DATA_VER||'')))}catch(e){return false}};
 /* safe to reload by itself = not inside a day's questions and no sheet (form / editor) open */
-window.stSafeSite=()=>S.view!=='day'&&$('#sheet').hidden;
+window.stSafeSite=()=>!ntCur&&S.view!=='day'&&$('#sheet').hidden;
 function footInit(){foot(verOf());if(!/github\.io$/.test(location.hostname))return;
   fetch('https://api.github.com/repos/BankyPP/'+(location.pathname.split('/')[1]||'ext-class')+'/commits?per_page=1',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{const iso=j&&j[0]&&j[0].commit&&(j[0].commit.committer||j[0].commit.author||{}).date;if(iso)foot(iso)}).catch(()=>{});
 }
