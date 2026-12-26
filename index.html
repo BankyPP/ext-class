@@ -145,6 +145,22 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tbl td.n,.tbl th.n{text-align:right;white-space:nowrap}
 .tbl td:first-child{white-space:nowrap}
 .bar{height:6px;border-radius:3px;background:var(--seg0);overflow:hidden;min-width:50px}.bar i{display:block;height:100%;background:var(--right)}
+/* โหมดพี่: ตารางใครทำวันไหนกี่ข้อ */
+.dgw{overflow-x:auto;border-radius:10px;background:var(--sheet);border:1.5px solid var(--rule)}
+.dgt{border-collapse:separate;border-spacing:0;width:100%;font-size:14.5px}
+.dgt th,.dgt td{border-bottom:1px solid var(--rule);padding:3px;text-align:center;white-space:nowrap}
+.dgt tr:last-child td{border-bottom:0}
+.dgt th{font-family:var(--h);font-weight:500;background:var(--paper);padding:6px 8px}
+.dgt th:first-child,.dgt td:first-child{position:sticky;left:0;z-index:1;text-align:left;padding:4px 10px;background:var(--sheet);border-right:1px solid var(--rule)}
+.dgt th:first-child{background:var(--paper)}
+.dgt .sumr td{background:var(--paper);font-family:var(--h);font-weight:500;padding:6px 8px}
+.dgt .dnm{border:0;background:none;padding:0;font-family:var(--h);font-weight:500}
+.dc{display:block;width:100%;min-width:62px;border:0;border-radius:7px;padding:4px 6px;background:none;line-height:1.25}
+.dc b{font-family:var(--h);font-weight:600}.dc small{display:block;font-size:12px;color:var(--muted)}
+.dc.full{background:var(--right-soft)}.dc.full b{color:var(--right)}.dc.some{background:var(--acc-soft)}
+.dc.none{color:var(--muted)}
+.dmode{display:flex;gap:6px;margin:0 0 6px;flex-wrap:wrap}
+.dnote{font-size:13.5px;margin:6px 0 8px}
 details.tg{margin:12px 0;background:var(--sheet);border:1.5px solid var(--rule);border-radius:12px;padding:8px 12px}
 details.tg summary{font-family:var(--h);font-weight:500;cursor:pointer}
 .sec{font-size:18px;margin:18px 0 6px}
@@ -217,7 +233,7 @@ window.FIREBASE_CONFIG = {
    หน้าแรก = กล่องโปรเจกต์ (ตอนนี้มี TUtoday อย่างเดียว) · หน้าห้องเรียนเดิมลบแล้ว (ย้อนได้ด้วย //undo project tu = git tag pre-project-tu)
    นักเรียนเข้าด้วยลิงก์ส่วนตัว ?s=KEY (รหัส 16 ตัว) เห็นแค่ของตัวเอง · โหมดพี่ = Google login ที่อยู่ใน cls_meta/admins (หรือพี่ของ Baan Suay)
    คำตอบ TUtoday: cls_s_KEY/tu_<วันที่>_<ช่อง>_<qid> (สร้างครั้งเดียว แก้ไม่ได้) · โจทย์ที่พี่ใส่เอง: cls_lessons/tu_<วันที่> {slots:{ช่อง:โจทย์}} */
-const SITE_UPDATED='2026-12-24T23:18:00+07:00';
+const SITE_UPDATED='2026-12-26T20:54:00+07:00';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('cls6.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cls6.'+k,JSON.stringify(v))}catch(e){}}};
@@ -301,9 +317,9 @@ function game(key){const A=(key&&ANS[key])||{},days={};
 const auraVars=(key,d)=>{const h=hrng((key||'')+'|aura|'+d)()%360;return {'--aura':`hsla(${h},90%,84%,.95)`,'--aura2':`hsla(${(h+30)%360},90%,87%,.7)`,'--aura3':`hsla(${(h+60)%360},90%,91%,.5)`}};
 
 /* ---------- state ---------- */
-const S=Object.assign({view:'home',m:today().slice(0,7),day:null,qi:0,as:'',bro:false,statKid:''},LS.get('st',{}),{pick:{},err:''});
+const S=Object.assign({view:'home',m:today().slice(0,7),day:null,qi:0,as:'',bro:false,statKid:'',dm:'set'},LS.get('st',{}),{pick:{},err:''});
 S.bro=!!LS.get('bro',false);
-function persist(){LS.set('st',{view:S.view,m:S.m,day:S.day,qi:S.qi,as:S.as,statKid:S.statKid})}
+function persist(){LS.set('st',{view:S.view,m:S.m,day:S.day,qi:S.qi,as:S.as,statKid:S.statKid,dm:S.dm})}
 /* whose answers we are looking at: a student = themself · brother = the student picked in "ดูในนาม" (or nobody) */
 const VK=()=>DB.admin&&S.bro?((KIDS[S.as]||{}).key||''):ME;
 
@@ -496,13 +512,45 @@ function statsFor(key){const A=(key&&ANS[key])||{},td=today(),G=game(key),items=
     subj:agg(i=>i.q.subj),ch:agg(i=>i.q.ch?i.q.subj+'|'+i.q.ch:null),trick:agg(i=>i.q.trick?'t':null).t||{n:0,r:0},open,skipped,full,days:[...days].sort().reverse()}}
 const pct=(r,n)=>n?Math.round(r*100/n)+'%':'–';
 const barH=(r,n)=>`<div class="bar"><i style="width:${n?r*100/n:0}%"></i></div>`;
+/* โหมดพี่ (26 ธ.ค. 2026 พี่สั่ง): นักเรียนแต่ละคนทำวันไหนไปบ้าง กี่ข้อ
+   set = นับตามชุดของวัน · act = นับตามวันที่กดส่งคำตอบจริง (วันตัดที่ 07:30 เหมือนทั้งเว็บ) · ใช้ at ของคำตอบที่เก็บอยู่แล้ว ย้อนหลังได้ทุกวัน */
+function dailyFor(key){const A=(key&&ANS[key])||{},set={},act={};
+  const add=(o,d,by,ok,x)=>{const r=o[d]=o[d]||{n:0,r:0,late:0,t0:Infinity,t1:0,by:{}};r.n++;if(ok)r.r++;if(!x.ot)r.late++;r.by[by]=(r.by[by]||0)+1;if(x.at){r.t0=Math.min(r.t0,x.at);r.t1=Math.max(r.t1,x.at)}};
+  for(const id in A){const x=A[id];if(!x||x.kind!=='tu')continue;const q=dayQs(x.date).find(q=>q.slot===x.slot&&q.qid===x.qid);if(!q)continue;
+    const ok=isOk(x,q),ad=x.at?dayOf(x.at):x.date;add(set,x.date,ad,ok,x);add(act,ad,x.date,ok,x)}
+  return {set,act}}
+const DSHOW=14;
+const kidSort=()=>Object.values(KIDS).filter(k=>k.key).sort((a,b)=>(a.order||0)-(b.order||0)||String(a.nick||a.code).localeCompare(String(b.nick||b.code)));
+const dShort=d=>{const t=new Date(d+'T00:00:00Z');return TH_D[t.getUTCDay()]+' '+t.getUTCDate()+' '+TH_MS[t.getUTCMonth()]};
+const clock=t=>new Date(t+7*HR).toISOString().slice(11,16);
+function dailyGrid(ks){const act=S.dm==='act',td=today(),D=ks.map(k=>dailyFor(k.key)[act?'act':'set']);let days=[];
+  if(act){const f=D.flatMap(o=>Object.keys(o)).sort()[0];if(f)for(let d=td;d>=f;d=addDay(d,-1))days.push(d)}
+  else days=Object.keys(Object.assign({},window.TU_DAYS||{},window.TU_CLONE||{},OV)).filter(d=>d<=td&&dayQs(d).length).sort().reverse();
+  const show=S.dAll?days:days.slice(0,DSHOW);
+  let h=`<h3 class="sec">รายวัน: ใครทำวันไหน กี่ข้อ</h3><div class="dmode"><button class="btn sm${act?'':' on'}" data-a="dm" data-m="set" aria-pressed="${!act}">ตามชุดของวัน</button><button class="btn sm${act?' on':''}" data-a="dm" data-m="act" aria-pressed="${act}">ตามวันที่ทำจริง</button></div>
+   <p class="muted dnote">${act?'นับข้อทั้งหมดที่ส่งในวันนั้น รวมข้อย้อนหลังของชุดวันก่อน (วันตัดที่ 07:30 น.)':'นับว่าชุดของแต่ละวันทำไปแล้วกี่ข้อ รวมที่ย้อนกลับมาทำทีหลัง'} · แตะช่องเพื่อดูเวลา</p>`;
+  if(!days.length)return h+'<p class="muted">ยังไม่มีข้อมูล</p>';
+  h+=`<div class="dgw" onscroll="S.dsx=this.scrollLeft"><table class="dgt"><tr><th>วัน</th>${ks.map(k=>`<th><button class="dnm" data-a="statKid" data-id="${esc(k.id)}"><span class="dot" style="--c:${esc(k.color||SWATCHES[0])}"></span> ${esc(k.nick||k.code)}</button></th>`).join('')}</tr>
+   <tr class="sumr"><td>รวม</td>${D.map(o=>`<td>${Object.keys(o).length} วัน<br>${Object.values(o).reduce((s,r)=>s+r.n,0)} ข้อ</td>`).join('')}</tr>`;
+  h+=show.map(d=>{const N=dayQs(d).length;return `<tr><td>${d===td?'<b>วันนี้</b>':dShort(d)}</td>${ks.map((k,i)=>{const r=D[i][d];
+    if(!r)return `<td><span class="dc none">${act?'–':'0/'+N}</span></td>`;
+    return `<td><button class="dc ${!act&&r.n>=N?'full':'some'}" data-a="dcell" data-id="${esc(k.id)}" data-d="${d}"><b>${act?r.n+' ข้อ':r.n+'/'+N}</b><small>ถูก ${r.r}</small></button></td>`}).join('')}</tr>`}).join('')+'</table></div>';
+  if(days.length>DSHOW)h+=`<button class="btn sm" style="margin-top:8px" data-a="dall">${S.dAll?'ย่อเหลือ '+DSHOW+' วันล่าสุด':'ดูทั้งหมด '+days.length+' วัน'}</button>`;
+  return h}
+function dailySheet(id,d){const k=KIDS[id];if(!k)return;const act=S.dm==='act',r=dailyFor(k.key)[act?'act':'set'][d];if(!r)return;
+  const rows=Object.keys(r.by).sort().map(b=>{const sd=act?b:d;return `<div class="krow"><span class="nm">${act?`ชุดของ <b>${thDate(b)}</b>${b!==d?' <span class="muted">(ย้อนหลัง)</span>':''}`:`ทำเมื่อ <b>${thDate(b)}</b>${b!==d?' <span class="muted">(ย้อนหลัง)</span>':''}`}</span><span>${r.by[b]} ข้อ</span>${act?`<button class="btn sm" data-a="dopen" data-id="${esc(id)}" data-d="${sd}">ดูรายข้อ</button>`:''}</div>`}).join('');
+  openSheet(`<h3>${esc(k.nick||k.code)} · ${act?'':'ชุดของ'}${thDate(d,true)}</h3>
+   <p>ทำ <b>${r.n}${act?'':'/'+dayQs(d).length} ข้อ</b> · ถูก <b>${r.r} ข้อ</b> (${pct(r.r,r.n)})${r.late?` · ย้อนหลัง ${r.late} ข้อ`:''}</p>
+   ${r.t1?`<p class="muted">${act?`ส่งข้อแรก ${clock(r.t0)} น. · ข้อล่าสุด ${clock(r.t1)} น.`:`ส่งข้อแรก ${fmtTime(new Date(r.t0).toISOString())}<br>ข้อล่าสุด ${fmtTime(new Date(r.t1).toISOString())}`}</p>`:''}
+   <div class="card">${rows}</div>
+   <div style="display:flex;gap:8px;margin-top:12px">${act?'':`<button class="btn primary" data-a="dopen" data-id="${esc(id)}" data-d="${d}">ดูรายข้อ</button>`}<button class="btn" data-a="close">ปิด</button></div>`)}
 function viewStats(){const bro=S.bro,kid=bro?KIDS[S.statKid]:null,key=bro?(kid&&kid.key):ME;
   let h=`<div class="calhead"><button class="btn sm" data-a="go" data-v="cal">← ปฏิทิน</button><h2>สถิติ</h2></div>`;
   if(bro){h+=kidPicker(S.statKid,'statKid','ภาพรวมทุกคน');
     if(!kid){const ks=Object.values(KIDS);
       if(!ks.length)return h+'<p class="muted">ยังไม่มีนักเรียน เพิ่มได้ที่จัดการนักเรียน</p>';
       return h+`<table class="tbl"><tr><th>นักเรียน</th><th class="n">ทำ</th><th class="n">ถูก</th><th class="n">🔥</th><th class="n">🏅</th><th class="n">ครบวัน</th></tr>${ks.map(k=>{const s=statsFor(k.key);
-        return `<tr><td><span class="dot" style="--c:${esc(k.color||SWATCHES[0])}"></span> ${esc(k.nick||k.code)}</td><td class="n">${s.n}/${s.open}</td><td class="n">${pct(s.r,s.n)}</td><td class="n">${s.G.fire}</td><td class="n">${s.G.medals}</td><td class="n">${s.full}</td></tr>`}).join('')}</table>`}}
+        return `<tr><td><span class="dot" style="--c:${esc(k.color||SWATCHES[0])}"></span> ${esc(k.nick||k.code)}</td><td class="n">${s.n}/${s.open}</td><td class="n">${pct(s.r,s.n)}</td><td class="n">${s.G.fire}</td><td class="n">${s.G.medals}</td><td class="n">${s.full}</td></tr>`}).join('')}</table>`+dailyGrid(kidSort())}}
   if(!key)return h+'<p class="muted">เปิดจากลิงก์ส่วนตัวก่อน ถึงจะมีสถิติ</p>';
   const s=statsFor(key);
   h+=`<div class="kgrid">
@@ -516,6 +564,7 @@ function viewStats(){const bro=S.bro,kid=bro?KIDS[S.statKid]:null,key=bro?(kid&&
     <div class="kpi"><div class="l">ทำย้อนหลัง</div><div class="v">${s.late}</div></div>
     <div class="kpi"><div class="l">ข้อหลอก</div><div class="v">${pct(s.trick.r,s.trick.n)}</div><div class="l">${s.trick.r}/${s.trick.n} ข้อ</div></div>
   </div>
+  ${bro?dailyGrid([kid]):''}
   <h3 class="sec">แยกวิชา</h3><table class="tbl"><tr><th>วิชา</th><th class="n">ทำ</th><th class="n">ถูก</th><th></th><th class="n">เวลาเฉลี่ย</th></tr>${SUBJ_ORDER.map(k=>{const r=s.subj[k]||{n:0,r:0,ms:0,mn:0};
     return `<tr><td><span class="dot" style="--c:${SUBJ[k].c}"></span> ${SUBJ[k].n}</td><td class="n">${r.n}</td><td class="n">${pct(r.r,r.n)}</td><td style="width:30%">${barH(r.r,r.n)}</td><td class="n">${r.mn?Math.round(r.ms/r.mn/1000)+' วิ':'–'}</td></tr>`}).join('')}</table>`;
   const chs=Object.entries(s.ch).map(([k,r])=>{const [sj,c]=k.split('|');return {sj,c,r}}).sort((a,b)=>a.r.r/a.r.n-b.r.r/b.r.n||b.r.n-a.r.n);
@@ -543,6 +592,7 @@ function render(){tAcc();
   else if(S.view==='kids')body=viewKids();
   else body=viewHome();
   app.innerHTML=`<div class="wrap">${header()}${body}</div>`;
+  if(S.dsx){const g=$('.dgw');if(g)g.scrollLeft=S.dsx}
   fxApply();typeset();ntRender();tStart();persist();
 }
 
@@ -648,7 +698,11 @@ const ACT={
     const doc={kind:'tu',date:d,slot:q.slot,qid:q.qid,subj:q.subj,ch:q.ch||'',pick:orig,ms:Math.round(m[id]||0),at:now,ot:dayOf(now)===d};
     DB.addAnswerLocal(ME,id,doc);delete m[id];LS.set('ms',m);render()},
   as(t){S.as=t.dataset.id;render()},
-  statKid(t){S.statKid=t.dataset.id;render()},
+  statKid(t){S.statKid=t.dataset.id;S.dsx=0;render()},
+  dm(t){S.dm=t.dataset.m;render()},
+  dall(){S.dAll=!S.dAll;render()},
+  dcell(t){dailySheet(t.dataset.id,t.dataset.d)},
+  dopen(t){closeSheet();S.as=t.dataset.id;S.day=t.dataset.d;S.qi=0;S.err='';S.view='day';render();scrollTo(0,0)},
   edit(t){closeSheet();editForm(t.dataset.d,t.dataset.k)},
   editday(t){dayEditList(t.dataset.d)},
   async saveQ(t){const d=t.dataset.d,k=val('eSlot'),c=[0,1,2,3].map(i=>val('eC'+i)),a=+((document.querySelector('input[name=eA]:checked')||{}).value||0);
